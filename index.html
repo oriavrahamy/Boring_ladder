@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>אל תרד בסולם!</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a0a;
+    color: #f0f0f0;
+    font-family: 'Heebo', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* ===== LADDER CONTAINER ===== */
+  .ladder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 0 80px;
+    position: relative;
+  }
+
+  /* Two vertical rails */
+  .ladder::before,
+  .ladder::after {
+    content: '';
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    width: 18px;
+    background: linear-gradient(180deg, #b8860b, #ffd700, #b8860b);
+    border-radius: 9px;
+    box-shadow: 0 0 18px rgba(255, 215, 0, 0.4);
+    z-index: 10;
+  }
+  .ladder::before { left: calc(50% - 180px); }
+  .ladder::after  { right: calc(50% - 180px); }
+
+  /* ===== RUNG + MESSAGE PAIR ===== */
+  .step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 360px;
+    position: relative;
+  }
+
+  /* The horizontal rung */
+  .rung {
+    width: 100%;
+    height: 16px;
+    background: linear-gradient(180deg, #c8960c, #ffd700, #c8960c);
+    border-radius: 8px;
+    box-shadow: 0 3px 12px rgba(255, 215, 0, 0.35);
+    flex-shrink: 0;
+    z-index: 5;
+    position: relative;
+  }
+  .rung::before {
+    content: '';
+    position: absolute;
+    inset: 3px 6px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.25), transparent);
+    border-radius: 5px;
+  }
+
+  /* Space between rungs (the gap) */
+  .gap {
+    height: 90px;
+    width: 100%;
+  }
+
+  /* Message card that appears on some rungs */
+  .message {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 215, 0, 0.18);
+    border-radius: 14px;
+    padding: 18px 24px;
+    margin: 18px 0;
+    max-width: 300px;
+    text-align: center;
+    line-height: 1.65;
+    font-size: 1rem;
+    color: #e8e8e8;
+    backdrop-filter: blur(4px);
+    position: relative;
+    z-index: 6;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .message:hover {
+    transform: scale(1.03);
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.15);
+  }
+  .message .emoji { font-size: 1.5rem; display: block; margin-bottom: 6px; }
+  .message strong { color: #ffd700; }
+
+  /* Special cards */
+  .message.warn  { border-color: rgba(255, 100, 0, 0.4); background: rgba(255, 80, 0, 0.06); }
+  .message.green { border-color: rgba(50, 220, 100, 0.35); background: rgba(50, 220, 100, 0.05); }
+  .message.final { border-color: rgba(255, 215, 0, 0.6); background: rgba(255, 215, 0, 0.08); font-size: 1.15rem; font-weight: 700; color: #ffd700; }
+
+  /* rung counter badge */
+  .rung-num {
+    position: absolute;
+    right: -46px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.65rem;
+    color: rgba(255,215,0,0.4);
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    z-index: 6;
+  }
+
+  /* Progress bar */
+  #progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #ffd700, #ff8c00);
+    width: 0%;
+    transition: width 0.1s linear;
+    z-index: 100;
+  }
+
+  /* Hero title at top */
+  .hero {
+    text-align: center;
+    padding: 80px 20px 60px;
+    position: relative;
+    z-index: 6;
+  }
+  .hero h1 {
+    font-size: clamp(2.2rem, 8vw, 4rem);
+    font-weight: 900;
+    color: #ffd700;
+    text-shadow: 0 0 40px rgba(255,215,0,0.5), 0 4px 20px rgba(0,0,0,0.8);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .hero p {
+    margin-top: 14px;
+    font-size: 1rem;
+    color: rgba(255,255,255,0.45);
+    letter-spacing: 0.05em;
+  }
+  .hero .ladder-icon {
+    font-size: 3rem;
+    display: block;
+    margin-bottom: 16px;
+    animation: wobble 2s ease-in-out infinite;
+  }
+  @keyframes wobble {
+    0%,100% { transform: rotate(-5deg); }
+    50%      { transform: rotate(5deg); }
+  }
+
+  /* Scroll-reveal animation */
+  .step { opacity: 0; transform: translateY(20px); transition: opacity 0.5s, transform 0.5s; }
+  .step.visible { opacity: 1; transform: translateY(0); }
+
+  /* Bottom back-to-top */
+  #back-top {
+    display: block;
+    margin: 40px auto 0;
+    padding: 14px 36px;
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    color: #000;
+    font-family: 'Heebo', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 900;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    box-shadow: 0 6px 24px rgba(255, 215, 0, 0.35);
+    transition: transform 0.2s, box-shadow 0.2s;
+    z-index: 6;
+    position: relative;
+    text-decoration: none;
+  }
+  #back-top:hover { transform: translateY(-3px); box-shadow: 0 10px 32px rgba(255, 215, 0, 0.5); }
+
+  /* Dark gradient fog at bottom of screen */
+  .fog {
+    pointer-events: none;
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 120px;
+    background: linear-gradient(to top, #0a0a0a, transparent);
+    z-index: 20;
+  }
+</style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+
+<div class="hero">
+  <span class="ladder-icon">🪜</span>
+  <h1>אל תרד בסולם!</h1>
+  <p>אמרתי לך... השלבים פה רופפים ⚠️</p>
+</div>
+
+<div class="ladder" id="ladder">
+  <!-- steps injected by JS -->
+</div>
+
+<div class="fog"></div>
+
+<script>
+
+
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const messages = [
+  { type:'warn',  text:'<span class="emoji">🛑</span><strong>אמרתי לא לרדת!</strong><br>השלבים פה רופפים מאוד.' },
+  { type:'',      text:'<span class="emoji">🖐️</span>אתה עדיין גולל?<br>האצבע שלך לא התעייפה?' },
+  { type:'',      text:'<span class="emoji">🧩</span><strong>חידה קטנה:</strong><br>מה עולה ויורד אבל תמיד נשאר באותו מקום?<br><em style="color:#aaa;font-size:0.85rem">(התשובה הרבה למטה...)</em>' },
+  { type:'',      text:'<span class="emoji">🧗‍♂️</span>עדיין כאן? כדאי לחזור למעלה —<br>הנוף שם יותר יפה.' },
+  { type:'',      text:'<span class="emoji">🐧</span><strong>עובדה מדעית:</strong><br>פינגווינים לא יכולים לעוף,<br>אבל הם שוחים מעולה.<br><em style="color:#aaa;font-size:0.85rem">(ממש כמו שאתה גולל מעולה!)</em>' },
+  { type:'warn',  text:'<span class="emoji">😴</span>אני מזהיר אותך...<br>הגענו לשלבים המשעממים.' },
+  { type:'',      text:'<span class="emoji">💤</span>עדיין משעמם...' },
+  { type:'',      text:'<span class="emoji">🌡️</span>טמפרטורת הליבה של השמש<br>היא 15 מיליון מעלות.<br><em style="color:#aaa;font-size:0.85rem">(אבל הגלילה שלך חמה יותר)</em>' },
+  { type:'green', text:'<span class="emoji">💎</span><strong>מצאת הפתעה מוחבאת!</strong><br>זה רק אימוג\'י. תמשיך לגלול.' },
+  { type:'',      text:'<span class="emoji">🦆</span>ברווזים ישנים בעיניים פתוחות למחצה<br>כדי להישאר ערניים לסכנות.<br><em style="color:#aaa;font-size:0.85rem">(בדיוק כמוך עכשיו)</em>' },
+  { type:'warn',  text:'<span class="emoji">🔦</span>מתחיל להיות פה ממש חשוך...' },
+  { type:'',      text:'<span class="emoji">🧐</span>אתה בטוח שאתה רוצה לדעת מה יש בסוף?' },
+  { type:'',      text:'<span class="emoji">🐝</span>דבורה מבקרת כ-2,000 פרחים<br>לפני שהיא עושה כפית אחת של דבש.<br><em style="color:#aaa;font-size:0.85rem">(כמה גלילות את/ה צריך?)</em>' },
+  { type:'',      text:'<span class="emoji">🌍</span>האוקיינוס השקט כל כך גדול<br>שכל יבשות העולם נכנסות לתוכו.<br><em style="color:#aaa;font-size:0.85rem">(אבל לא הגלילה שלך)</em>' },
+  { type:'',      text:'<span class="emoji">🦠</span>יש לך יותר חיידקים בגוף מאשר תאים.<br><em style="color:#aaa;font-size:0.85rem">ברוכים הבאים, חיידקים!</em>' },
+  { type:'warn',  text:'<span class="emoji">⚠️</span>שים לב! השלב הבא רופף במיוחד.' },
+  { type:'',      text:'<span class="emoji">🪐</span>שבתאי קל מספיק<br>שהיה צף על אוקיינוס ענק.<br><em style="color:#aaa;font-size:0.85rem">(מרתק? המשך לגלול.)</em>' },
+  { type:'',      text:'<span class="emoji">🐙</span>לתמנון יש שלושה לבבות ודם כחול.<br><em style="color:#aaa;font-size:0.85rem">ממש כמו מי שממשיך לגלול.</em>' },
+  { type:'',      text:'<span class="emoji">🦁</span>אריות ישנים 20 שעות ביום.<br><em style="color:#aaa;font-size:0.85rem">אולי תנסה גם אתה?</em>' },
+  { type:'green', text:'<span class="emoji">🎁</span><strong>פרס מיוחד!</strong><br>...זה גם רק אימוג\'י. סורי.' },
+  { type:'',      text:'<span class="emoji">🍕</span>ידעת שאנשים בניו יורק<br>אוכלים יותר פיצה מכל עיר אחרת?<br><em style="color:#aaa;font-size:0.85rem">(רלוונטי? לא. מעניין? בהחלט.)</em>' },
+  { type:'warn',  text:'<span class="emoji">🕳️</span>אני מרגיש שאנחנו נכנסים לאזור<br>הסולם הנסתר... היזהר.' },
+  { type:'',      text:'<span class="emoji">🐠</span>דגים מנמו תמיד חוזרים לאנמונה שלהם.<br><em style="color:#aaa;font-size:0.85rem">(אתה תחזור לראש הדף?)</em>' },
+  { type:'',      text:'<span class="emoji">🧠</span>המוח שלך מייצר יותר חשמל<br>ממה שנדרש להדליק נורת לד.<br><em style="color:#aaa;font-size:0.85rem">(נשמע שאתה מבזבז אנרגיה בגלילה)</em>' },
+  { type:'',      text:'<span class="emoji">🦋</span>פרפרים טועמים<br>עם כפות הרגליים שלהם.<br><em style="color:#aaa;font-size:0.85rem">(אתה טועם את הגלילה?)</em>' },
+  { type:'',      text:'<span class="emoji">📏</span>אנחנו בערך ב-50% מהדרך.<br><em style="color:#aaa;font-size:0.85rem">בערך. אולי. לא בטוח.</em>' },
+  { type:'warn',  text:'<span class="emoji">😤</span>אני כבר מתחיל להתעצבן...<br>אמרתי לא לרדת!' },
+  { type:'',      text:'<span class="emoji">🌊</span>גלי הצונאמי הגדול ביותר<br>הגיעו לגובה של 524 מטר.<br><em style="color:#aaa;font-size:0.85rem">(אתה כבר ירדת יותר מזה)</em>' },
+  { type:'',      text:'<span class="emoji">🐘</span>פילים הם היחידים מלבד בני האדם<br>שמקיימים טקסי אבל לנפטרים.<br><em style="color:#aaa;font-size:0.85rem">(נוגע ללב, לא?)</em>' },
+  { type:'',      text:'<span class="emoji">🎲</span>בכל יום נולדים בעולם<br>כ-385,000 תינוקות.<br><em style="color:#aaa;font-size:0.85rem">(שום אחד מהם לא רד בסולם)</em>' },
+  { type:'green', text:'<span class="emoji">🌟</span><strong>כוכב זהב לך!</strong><br>על ההתמדה.<br><em style="color:#aaa;font-size:0.85rem">(הכוכב הזה גם אימוג\'י. סורי שוב.)</em>' },
+  { type:'',      text:'<span class="emoji">🦜</span>תוכים יכולים לחיות<br>עד 80 שנה.<br><em style="color:#aaa;font-size:0.85rem">(יש לך מה לקוות... או לא)</em>' },
+  { type:'',      text:'<span class="emoji">🍄</span>פטריות קרובות יותר גנטית לבני אדם<br>מאשר לצמחים.<br><em style="color:#aaa;font-size:0.85rem">(דה?!)</em>' },
+  { type:'warn',  text:'<span class="emoji">🧊</span>האווירה כאן מתחילה להיות<br>קצת קרירה...' },
+  { type:'',      text:'<span class="emoji">🚀</span>אור השמש לוקח 8 דקות<br>להגיע לכדור הארץ.<br><em style="color:#aaa;font-size:0.85rem">(הגלילה שלך לוקחת יותר)</em>' },
+  { type:'',      text:'<span class="emoji">🐳</span>לבלי הלב של לווייתן כחול<br>גדול כל כך שבן אדם יכול לזחול בתוך כלי הדם שלו.<br><em style="color:#aaa;font-size:0.85rem">(לא מומלץ לנסות)</em>' },
+  { type:'',      text:'<span class="emoji">🎵</span>מוזיקה מפחיתה כאב<br>ועוזרת לגוף להירגע.<br><em style="color:#aaa;font-size:0.85rem">(אולי תשמע מוזיקה ותפסיק לגלול?)</em>' },
+  { type:'warn',  text:'<span class="emoji">💀</span>אזהרה אחרונה!<br>השלבים מלמטה הם בעייתיים מאוד.' },
+  { type:'',      text:'<span class="emoji">🌈</span>קשת בענן היא בעצם עיגול מלא,<br>אנחנו רואים רק חצי בגלל האופק.<br><em style="color:#aaa;font-size:0.85rem">(כמו הגלילה שלך — אין סוף נראה לעין)</em>' },
+  { type:'',      text:'<span class="emoji">🐌</span>שבלול יכול לישון<br>עד 3 שנים ברציפות.<br><em style="color:#aaa;font-size:0.85rem">(שיחוק)</em>' },
+  { type:'',      text:'<span class="emoji">🎪</span>הקרקס הראשון בעולם<br>נוסד ב-1768 בלונדון.<br><em style="color:#aaa;font-size:0.85rem">(ממש כמו הסולם הזה — בידור טהור)</em>' },
+  { type:'green', text:'<span class="emoji">🏆</span><strong>הגעת לשלב ה-מיוחד!</strong><br>זה כמעט הסוף... כמעט.' },
+  { type:'',      text:'<span class="emoji">🦊</span>שועלים משתמשים בשדה המגנטי של כדור הארץ<br>לצייד.<br><em style="color:#aaa;font-size:0.85rem">(מה הסופר פאוור שלך?)</em>' },
+  { type:'',      text:'<span class="emoji">🌙</span>הירח מתרחק מהארץ<br>בכ-3.8 ס"מ בשנה.<br><em style="color:#aaa;font-size:0.85rem">(אבל אתה ממשיך לרדת בסולם)</em>' },
+  { type:'warn',  text:'<span class="emoji">🔔</span>פעמון! פעמון!<br>חזרה מיידית לראש הסולם!' },
+  { type:'',      text:'<span class="emoji">🧲</span>אם תקרב שני מגנטים זה לזה<br>הם יידחו או ימשכו.<br><em style="color:#aaa;font-size:0.85rem">(הסוף מושך אותך, לא?)</em>' },
+  { type:'',      text:'<span class="emoji">🎭</span>בשפה הסינית<br>אין מילה לבדידות.<br><em style="color:#aaa;font-size:0.85rem">(אתה לא לבד. יש עוד אנשים שגוללים)</em>' },
+  { type:'',      text:'<span class="emoji">⬇️</span>עוד קצת...' },
+  { type:'',      text:'<span class="emoji">🤏</span>ממש עוד טיפה...' },
+  { type:'green', text:'<span class="emoji">🏁</span>אני כבר רואה את הקצה!' },
+  { type:'',      text:'<span class="emoji">🏃‍♂️</span>נו, כמעט שם...' },
+  { type:'',      text:'<span class="emoji">🥉</span><strong>3...</strong>' },
+  { type:'',      text:'<span class="emoji">🥈</span><strong>2...</strong>' },
+  { type:'',      text:'<span class="emoji">🥇</span><strong>1...</strong>' },
+  { type:'final', text:'<span class="emoji">🤔</span><strong>למה ירדתם?!</strong><br>אמרתי לכם שלא כדאי! 😂<br><br><em style="font-size:0.85rem;color:#ccc;font-weight:400">התשובה לחידה: מדרגות! (או סולם... 🪜)</em>' },
+];
+
+// How many empty rungs between each message
+const RUNG_BETWEEN = 10;
+
+// ── BUILD LADDER ──────────────────────────────────────────────────────────────
+const ladder = document.getElementById('ladder');
+
+let allSteps = [];
+
+function makeStep(isMessage, msgObj, rungIndex) {
+  const step = document.createElement('div');
+  step.className = 'step';
+  step.dataset.rung = rungIndex;
+
+  const rung = document.createElement('div');
+  rung.className = 'rung';
+  const num = document.createElement('span');
+  num.className = 'rung-num';
+  num.textContent = '#' + rungIndex;
+  rung.appendChild(num);
+  step.appendChild(rung);
+
+  if (isMessage && msgObj) {
+    const msg = document.createElement('div');
+    msg.className = 'message ' + (msgObj.type || '');
+    msg.innerHTML = msgObj.text;
+    step.appendChild(msg);
+  }
+
+  const gap = document.createElement('div');
+  gap.className = 'gap';
+  step.appendChild(gap);
+
+  return step;
+}
+
+let rungCount = 1;
+
+messages.forEach((msg, mi) => {
+  // Empty rungs before message
+  for (let i = 0; i < RUNG_BETWEEN; i++) {
+    const s = makeStep(false, null, rungCount++);
+    ladder.appendChild(s);
+    allSteps.push(s);
+  }
+  // Message rung
+  const s = makeStep(true, msg, rungCount++);
+  ladder.appendChild(s);
+  allSteps.push(s);
+});
+
+// A few trailing rungs after the last message
+for (let i = 0; i < 4; i++) {
+  const s = makeStep(false, null, rungCount++);
+  ladder.appendChild(s);
+  allSteps.push(s);
+}
+
+const total = rungCount - 1;
+
+// Back-to-top button after ladder
+const btn = document.createElement('a');
+btn.id = 'back-top';
+btn.href = '#';
+btn.textContent = '⬆️ חזרה למעלה!';
+ladder.appendChild(btn);
+
+// ── SCROLL LOGIC ─────────────────────────────────────────────────────────────
+const bar = document.getElementById('progress-bar');
+
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.3 });
+
+allSteps.forEach(s => observer.observe(s));
+
+window.addEventListener('scroll', () => {
+  const doc = document.documentElement;
+  const pct = doc.scrollTop / (doc.scrollHeight - doc.clientHeight) * 100;
+  bar.style.width = pct + '%';
+});
+</script>
+</body>
+</html>
